@@ -1,0 +1,27 @@
+# Known WhatsApp contacts — catalogue referenced by the whatsapp skill.
+# Copy this file to `contacts.yaml` (same folder) and fill in your own contacts.
+# `contacts.yaml` is gitignored so your personal data stays out of forks.
+#
+# Resolution order (see SKILL.md "Known Contacts" section):
+#   1. match here by name, alias, phone, or email
+#   2. fall back to `wacli contacts search "<name>" --json`
+#   3. fall back to `wacli chats list --query "<name>" --json`
+#
+# When adding a new contact, append to the `contacts` list — do NOT overwrite
+# existing entries. If a contact already exists, update their fields in place
+# (merge, don't duplicate).
+#
+# Phone format: international digits only, no `+` or spaces (e.g. 40712345678).
+
+contacts:
+  - name: Jane Doe
+    phone: "40712345678"
+    email: jane@example.com
+    aliases: [Jane, Janie]
+    notes: met at Example Community A meetup
+
+  - name: John Smith
+    phone: "14155551234"
+    email: null
+    aliases: [John]
+    notes: Community B weekly call regular

@@ -1,0 +1,48 @@
+# Known WhatsApp groups — catalogue referenced by the whatsapp skill.
+# Copy this file to `groups.yaml` (same folder) and fill in your own groups.
+# `groups.yaml` is gitignored so your personal data stays out of forks.
+#
+# Resolution order (see SKILL.md "Known Groups" section):
+#   1. match here by name, short code, or community
+#   2. fall back to `wacli chats list --query "<name>"`
+#   3. if stale, run `wacli groups refresh` then re-query
+#
+# When adding a new group, append to the `groups` list below — do NOT overwrite
+# existing entries. Use `wacli groups info --jid <JID> --json` to verify the
+# LinkedParentJID before assigning a `community`.
+#
+# Short-code convention (optional but recommended):
+#   pick a short, uppercase prefix per community and stick to it
+#   (e.g. "ACME-" for an Acme Inc. community, "CLUB-" for a club)
+#   After the prefix, append group-specific detail separated by "-".
+
+communities:
+  - name: Example Community A
+    parent_jid: "120363000000000000@g.us"   # replace with your community's parent JID
+  - name: Example Community B
+    parent_jid: "120363111111111111@g.us"
+
+groups:
+  # ── Example Community A ───────────────────────────────────────────────────
+  - name: Community A — Announcements
+    short: COMMA-ANNOUNCEMENT
+    jid: "120363222222222222@g.us"
+    community: Example Community A
+    notes: announcement channel
+
+  - name: Community A — General Chat
+    short: COMMA-CHAT
+    jid: "120363333333333333@g.us"
+    community: Example Community A
+
+  # ── Example Community B ───────────────────────────────────────────────────
+  - name: Community B — Weekly Call
+    short: COMMB-WEEKLY
+    jid: "120363444444444444@g.us"
+    community: Example Community B
+
+  # ── Standalone groups (not linked to a community) ─────────────────────────
+  - name: Friday Football Crew
+    short: FRIDAYFOOTBALL
+    jid: "120363555555555555@g.us"
+    community: null

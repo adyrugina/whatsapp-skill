@@ -1,0 +1,6 @@
+# Keep the user's real catalogue out of the repo — only *.example.yaml is tracked.
+references/groups.yaml
+references/contacts.yaml
+
+# macOS cruft
+.DS_Store
