@@ -60,7 +60,19 @@ When the user asks to save a group for future use, **append** a new entry to `gr
 
 ## Known Contacts
 
-Individual contacts are catalogued in `${CLAUDE_SKILL_DIR}/references/contacts.yaml` with `name`, `phone`, `email`, `aliases`, and `notes` fields. This file is the source of truth for the name ↔ phone mapping — it supplements the user's phone address book (accessible via `wacli contacts`) with people the user knows from spreadsheets, event attendee exports, community rosters, or anywhere else.
+Individual contacts are catalogued in `${CLAUDE_SKILL_DIR}/references/contacts.yaml` with `name`, `phone`, `lid`, `email`, `aliases`, and `notes` fields. This file is the source of truth for the name ↔ phone mapping — it supplements the user's phone address book (accessible via `wacli contacts`) with people the user knows from spreadsheets, event attendee exports, community rosters, or anywhere else.
+
+### Why `lid` matters
+
+WhatsApp uses two identifier spaces:
+- **Phone JID** (`40712345678@s.whatsapp.net`) — used for DMs and for the `wacli send text --to` flag.
+- **LID** (`123456789012345@lid`) — the per-account "Linked ID". One LID per WhatsApp account, stable across **every group** that account is in. The `SenderJID` field on group messages is a LID, **not** a phone JID.
+
+To identify who sent a group message (or filter group messages by sender), Claude needs the LID. Without it, the workflow is: look up phone → call `wacli groups info` on the group → iterate participants → match phone → extract LID. Storing `lid` on the contact skips that entirely.
+
+`lid` is optional. It is only needed for reading/searching group messages. DMs, sends, and contact search don't use it.
+
+### Saving new contacts
 
 When the user asks Claude to save contacts (e.g. "extract the names and numbers from this spreadsheet and add them", or "save Jane's number as 40712345678"):
 1. Read the source (spreadsheet via the `xlsx` skill, CSV, text, whatever the user points to).
@@ -68,6 +80,39 @@ When the user asks Claude to save contacts (e.g. "extract the names and numbers 
 3. **Dedupe** against existing entries — if a name or phone already exists, update in place rather than appending a duplicate.
 4. Append new entries at the bottom of the `contacts` list. **Never overwrite** the whole file.
 5. Before saving, show the user the list of new/updated entries and ask for confirmation.
+
+### Populating `lid` (lazy, on first group interaction)
+
+When Claude needs a contact's LID for a group lookup and the `lid` field is empty:
+1. Resolve the group JID (from `groups.yaml` or `wacli chats list`).
+2. Call `wacli groups info --jid <GROUP_JID> --json` and find the participant entry where `PhoneNumber` matches the contact's phone.
+3. Read the `LID` field.
+4. Write it back into `contacts.yaml` for that contact before proceeding.
+
+This way, each contact pays the lookup cost at most once.
+
+### Bulk backfill (one-shot across all tracked groups)
+
+When the user asks to backfill LIDs, or when `groups.yaml` gains new groups, run this across every group in `groups.yaml`:
+
+```bash
+# 1. Make sure participant lists are current
+wacli groups refresh --json
+
+# 2. Collect (phone, LID) pairs from every tracked group.
+#    Replace the JIDs below with the full list from groups.yaml.
+for jid in <group1@g.us> <group2@g.us> ...; do
+  wacli groups info --jid "$jid" --json \
+    | jq -r '.data.Participants[]? | select(.PhoneNumber != "" and .LID != "") | [.PhoneNumber, .LID] | @tsv'
+done | sort -u > /tmp/phone_lid_map.tsv
+```
+
+Then, for each contact in `contacts.yaml` whose `lid` is missing or null, `grep` the TSV for the contact's phone and fill `lid` if a match exists. Contacts not present in any tracked group stay unfilled — that's fine; the lazy path will handle them later.
+
+Notes:
+- LIDs are account-wide, so any contact will have the **same** LID in every group. If the map shows multiple LIDs for one phone, something is stale — refresh and re-check.
+- LIDs can occasionally rotate (re-registration, backend migrations). If a group-message lookup fails despite a stored `lid`, drop the stored value and re-resolve via the lazy path.
+- The backfill is **read-only** against WhatsApp (no messages sent). Only `contacts.yaml` is edited. Show the user the diff before saving.
 
 ## Searching Messages
 

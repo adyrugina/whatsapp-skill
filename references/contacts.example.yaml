@@ -12,16 +12,38 @@
 # (merge, don't duplicate).
 #
 # Phone format: international digits only, no `+` or spaces (e.g. 40712345678).
+#
+# `lid` field: WhatsApp's per-account Linked ID (e.g. 123456789012345@lid).
+# Stable across all groups for a given account. Required to identify a sender
+# in group messages (group `SenderJID` is a LID, not the phone JID). Optional
+# for DMs. Populated via the backfill procedure in SKILL.md → "Known Contacts".
+#
+# `notes` convention for group membership: reference short codes from
+# groups.yaml (e.g. "Example Community A: COMMA-CHAT, COMMA-ANNOUNCEMENT").
+# Entries with a null `name` represent participants seen in tracked groups
+# but not yet identified — fill in `name` and `aliases` when you know who
+# they are.
 
 contacts:
   - name: Jane Doe
     phone: "40712345678"
+    lid: "123456789012345@lid"
     email: jane@example.com
     aliases: [Jane, Janie]
-    notes: met at Example Community A meetup
+    notes: "Example Community A: COMMA-CHAT, COMMA-ANNOUNCEMENT"
 
   - name: John Smith
     phone: "14155551234"
+    lid: "234567890123456@lid"
     email: null
     aliases: [John]
-    notes: Community B weekly call regular
+    notes: "Example Community B: COMMB-WEEKLY"
+
+  # ── Unidentified participant example ──
+  # Seen in a tracked group but not in your address book — fill in later.
+  - name: null
+    phone: "447712345678"
+    lid: "345678901234567@lid"
+    email: null
+    aliases: []
+    notes: "Example Community A: COMMA-CHAT"
